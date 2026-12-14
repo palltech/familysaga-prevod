@@ -1,6 +1,6 @@
 ---
 name: familysaga-prevod
-description: Převede rodokmen z tabulek, dokumentů, poznámek, fotek papírového stromu nebo souboru GEDCOM do rodinného archivu FamilySaga a pomůže ho doplnit tak, aby appka ukázala všechno, co umí. Použij, když uživatel už rodokmen nebo rodinné podklady má a chce je dostat do FamilySaga, doplnit nebo aktualizovat. Spouštěcí fráze - „převést rodokmen“, „nahrát do FamilySaga“, „mám rodokmen v tabulce“, „mám podklady o rodině“.
+description: Převede rodokmen z tabulek, dokumentů, poznámek, fotek papírového stromu nebo souboru GEDCOM do rodinného archivu FamilySaga a pomůže ho doplnit tak, aby appka ukázala všechno, co umí. Použij, když uživatel už rodokmen nebo rodinné podklady má a chce je dostat do FamilySaga, doplnit nebo aktualizovat. Umí také nahrát hotový výzkum z nástroje Rodokmen. Spouštěcí fráze - „převést rodokmen“, „nahrát do FamilySaga“, „nahraj výzkum do FamilySaga“, „mám rodokmen v tabulce“, „mám podklady o rodině“.
 ---
 
 # Převod do FamilySaga
@@ -37,6 +37,29 @@ o které tento návod nemluví, pracuj s ní: zjisti, jaká data potřebuje, a n
 
 Když se popis stáhnout nepodaří, řekni to uživateli a pokračuj podle tohoto návodu.
 Když na počítači chybí Python, vysvětli proč je potřeba, a s jeho souhlasem ho pomoz nainstalovat.
+
+## Nejdřív se podívej: není to výzkum z nástroje Rodokmen?
+
+Když je ve složce `data/osoby.py` (a obvykle `data/zaznamy.json` a složka `vyrezy/`), uživatel bádal
+s nástrojem Rodokmen. **Nic nepřevádíš a žádný `rodokmen.json` nevytváříš.** Výzkum se nahraje celý tak, jak je,
+i se zápisy z matrik, výřezy, přepisy a příběhy:
+
+```
+python -I -X utf8 <složka skillu>/tools/vyzkum.py . --rod <označení rodokmenu>
+```
+
+1. Zeptej se na označení rodokmenu (z adresy `familysaga.eu/rod/<označení>`) a proveď uživatele vytvořením klíče
+   (viz Krok 4). Klíč nikdy nechtěj do rozhovoru.
+2. Pusť příkaz bez `--ano`. Vypíše, co by nahrál. Řekni to uživateli lidsky: kolik předků, generací, zápisů.
+3. Když program hlásí neuložené změny ve výzkumu, řekni to: nahraje se jen to, co nástroj Rodokmen uložil.
+4. Po výslovném souhlasu pusť znovu s `--ano`. Odpověď appky přelož (co se nahrálo, případné střety)
+   a pošli uživatele se podívat.
+
+Výzkum sám neměň a nedoplňuj: na další pátrání a opravy je nástroj Rodokmen. Po každém dalším pátrání stačí
+příkaz pustit znovu, appka pozná, co je nové. Nabídku vylepšení z Kroku 5 tady nedělej (plní ji bádání), smíš
+ale říct, co appka hlásí, že chybí (`familysaga.py chybi` potřebuje `rodokmen.json`, tady ho nepouštěj).
+
+Zbytek tohoto návodu je pro všechny ostatní podklady.
 
 ## Krok 1: podklady
 

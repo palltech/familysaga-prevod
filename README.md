@@ -13,6 +13,9 @@ Podrobný návod krok za krokem: **[familysaga.eu/mam-rodokmen](https://familysa
 - Ukáže, co nahraje, a pošle to do FamilySaga až po vašem souhlasu.
 - Potom nabízí, čím rodokmen vylepšit: povolání předků, místa a erby obcí, rodinné doklady, příběhy.
 
+**Bádali jste s nástrojem Rodokmen?** Nahraje váš výzkum celý: předky, zápisy z matrik s výřezy, přepisy
+a překlady i příběhy. Otevřete v AI složku s výzkumem a napište: `Nahraj můj výzkum z nástroje Rodokmen do FamilySaga.`
+
 Nic si nedomýšlí a nehledá v archivech. Na pátrání v matrikách je nástroj
 [Rodokmen](https://github.com/sarsonj/rodokmen-skill).
 

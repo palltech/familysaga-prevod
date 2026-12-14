@@ -28,8 +28,11 @@ Neříkej „JSON“, „Kekulé“, „balík“, „stav doc“. Říkej „pr
 Appka se vyvíjí. Než cokoli převedeš, stáhni si její platný popis a přečti ho celý:
 
 ```
-python -I -X utf8 <složka skillu>/tools/familysaga.py popis
+python -I -X utf8 <složka skillu>/tools/familysaga.py popis --kam <pracovní složka>/appka.md
 ```
+
+Pracovní složka je ta, ve které s uživatelem převádíš nebo bádáš. Když ji ještě nemáte, nejdřív se na ni
+zeptej (u navázání je to prázdná složka pro výzkum) a popis stáhni až do ní, nikam jinam ho neukládej.
 
 Uloží `appka.md`: co appka ukazuje, jaká data to naplní, přesné tvary údajů a seznam povolání s ikonou.
 **Ten soubor má přednost před vším, co si pamatuješ, i před tímto návodem.** Když v něm přibyla funkce,

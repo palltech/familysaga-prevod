@@ -57,3 +57,7 @@ Pomoz mi přidat do tohoto projektu nástroj Převod do FamilySaga z https://git
 Zkoušeli jsme ho na vzorových podkladech, skutečné rodinné podklady bývají pestřejší. Když něco nejde nebo
 dopadne divně, napište nám do [Issues](https://github.com/palltech/familysaga-prevod/issues). Neposílejte tam
 osobní údaje žijících lidí.
+
+## Licence
+
+MIT, viz [LICENSE](LICENSE). Nástroj smíte volně používat, upravovat i šířit dál.

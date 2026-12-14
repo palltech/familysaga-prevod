@@ -16,6 +16,10 @@ Podrobný návod krok za krokem: **[familysaga.eu/mam-rodokmen](https://familysa
 **Bádali jste s nástrojem Rodokmen?** Nahraje váš výzkum celý: předky, zápisy z matrik s výřezy, přepisy
 a překlady i příběhy. Otevřete v AI složku s výzkumem a napište: `Nahraj můj výzkum z nástroje Rodokmen do FamilySaga.`
 
+**Máte rodokmen ve FamilySaga (třeba z jiného programu přes GEDCOM) a chcete pátrat dál?** Otevřete v AI
+prázdnou složku a napište: `Naváž na můj rodokmen ve FamilySaga.` Rodokmen se převezme do složky pro bádání
+a nové nálezy se pak vracejí do téhož rodokmenu. Nikdo se nezdvojí a co rodina v appce opravila, zůstane.
+
 Nic si nedomýšlí a nehledá v archivech. Na pátrání v matrikách je nástroj
 [Rodokmen](https://github.com/sarsonj/rodokmen-skill).
 

@@ -1,6 +1,6 @@
 ---
 name: familysaga-prevod
-description: Převede rodokmen z tabulek, dokumentů, poznámek, fotek papírového stromu nebo souboru GEDCOM do rodinného archivu FamilySaga a pomůže ho doplnit tak, aby appka ukázala všechno, co umí. Použij, když uživatel už rodokmen nebo rodinné podklady má a chce je dostat do FamilySaga, doplnit nebo aktualizovat. Umí také nahrát hotový výzkum z nástroje Rodokmen. Spouštěcí fráze - „převést rodokmen“, „nahrát do FamilySaga“, „nahraj výzkum do FamilySaga“, „mám rodokmen v tabulce“, „mám podklady o rodině“.
+description: Převede rodokmen z tabulek, dokumentů, poznámek, fotek papírového stromu nebo souboru GEDCOM do rodinného archivu FamilySaga a pomůže ho doplnit tak, aby appka ukázala všechno, co umí. Použij, když uživatel už rodokmen nebo rodinné podklady má a chce je dostat do FamilySaga, doplnit nebo aktualizovat. Umí také nahrát hotový výzkum z nástroje Rodokmen a navázat bádáním na rodokmen, který už ve FamilySaga je (třeba z GEDCOM). Spouštěcí fráze - „převést rodokmen“, „nahrát do FamilySaga“, „nahraj výzkum do FamilySaga“, „naváž na můj rodokmen ve FamilySaga“, „mám rodokmen v tabulce“, „mám podklady o rodině“.
 ---
 
 # Převod do FamilySaga
@@ -37,6 +37,51 @@ o které tento návod nemluví, pracuj s ní: zjisti, jaká data potřebuje, a n
 
 Když se popis stáhnout nepodaří, řekni to uživateli a pokračuj podle tohoto návodu.
 Když na počítači chybí Python, vysvětli proč je potřeba, a s jeho souhlasem ho pomoz nainstalovat.
+
+## „Naváž na můj rodokmen ve FamilySaga“
+
+Uživatel už rodokmen v appce má (nejčastěji nahraný ze souboru GEDCOM z jiného programu) a chce ho rozšířit
+bádáním v matrikách. **Nic nepřevádíš a žádný `rodokmen.json` nevytváříš.** Rodokmen z appky převezmeš do složky
+výzkumu, bádá se nástrojem Rodokmen a výsledky se vracejí do téhož rodokmenu. Nikdo se nezdvojí a co rodina
+v appce opravila, zůstane.
+
+1. Zeptej se na označení rodokmenu (z adresy `familysaga.eu/rod/<označení>`) a proveď uživatele vytvořením
+   klíče (viz Krok 4). Klíč nikdy nechtěj do rozhovoru. Převzít rodokmen smí jen jeho správce.
+2. Vyber s uživatelem **prázdnou složku** pro výzkum a pusť v ní:
+
+   ```
+   python -I -X utf8 <složka skillu>/tools/navaz.py . --rod <označení rodokmenu>
+   ```
+
+   Program v appce nic nemění, jen čte. Založí `data/` (osoby, zápisy, doklady, místa, příběhy) a `vyrezy/`
+   s obrázky. Každá osoba si nese své stálé `id` z appky. Na konci sám ověří, že složka dává zpátky přesně to,
+   co appka má. Když vypíše rozdíly, řekni je uživateli dřív, než cokoli nahraješ.
+3. Když program odmítne, protože ve složce už výzkum je, **nic nemaž a nepřepisuj**. Buď uživatel v té složce
+   už bádá (pak se jen nahrává, viz další oddíl), nebo zvolte jinou prázdnou složku.
+4. Řekni lidsky, co se převzalo (kolik předků, generací, pramenů), a že většina údajů je zatím „od rodiny“,
+   ne doložená matrikou. Právě to bádání změní.
+5. **Bádání dělá nástroj Rodokmen**, ne ty. Když ho uživatel nemá, pošli ho na návod „Moje první bádání“
+   na familysaga.eu. Když ho má, založ v téže složce jeho projekt (`novy_projekt.py <složka>` nástroje Rodokmen,
+   převzatá data nechá být; jde to i obráceně, nejdřív projekt a potom `navaz.py`) a pokračuj podle něj od
+   `data/STAV.md`. Sám do archivů nechoď.
+6. Výsledky bádání se nahrávají příkazem `vyzkum.py` (další oddíl), do **téhož** rodokmenu. Poprvé hned po
+   převzetí, klidně ještě před prvním nálezem: appka odpoví, že se nic nezměnilo, a od té chvíle bere jako
+   zdroj rodokmenu výzkum.
+
+Co při tom musí platit:
+
+- **`id` u osob v `data/osoby.py` se nemění a nemaže.** Podle něj appka pozná, že je to tentýž člověk. Osoba
+  bez svého `id` by se v appce založila znovu a ta původní by zmizela. Nově dohledaný předek `id` nemá.
+  Položky `poradi` a `dok` u osob a `nazev`, `podtitul`, `soubor` u dokladů a zápisů nech být, drží údaje appky.
+- Kontrola nástroje Rodokmen může u převzatých pramenů hlásit chybějící datum nebo shrnutí. Je to pravda,
+  soubor z jiného programu je neměl. Nic nevymýšlej, doplní je až bádání.
+- **Od prvního nahrání výzkumu už appka do tohoto rodokmenu nevezme další soubor GEDCOM.** Řekni to uživateli
+  předem: co dál doplní ve svém původním programu, se do FamilySaga samo nedostane. Nové údaje patří do výzkumu
+  nebo přímo do appky.
+- Úpravy rodiny v appce nahrání nepřepíše. Když výzkum i rodina změní stejný údaj každý jinak, appka ohlásí
+  střet a rozhodne správce v záložce Změny.
+- Kdo nemá klíč po ruce: v appce Nastavení, Stažení celého rodokmenu, a pak
+  `navaz.py . --archiv <stažený soubor.zip>`.
 
 ## Nejdřív se podívej: není to výzkum z nástroje Rodokmen?
 
@@ -269,5 +314,6 @@ nepřepíše: appka ohlásí střet a rozhodne správce v záložce Změny. Vysv
 - Neoznačuj rodinné údaje jako doložené matrikou.
 - Nenahrávej bez výslovného souhlasu a nikdy do jiného rodokmenu, než uživatel řekl.
 - Jeden rodokmen plní jeden zdroj. Když uživatel už nahrál soubor GEDCOM přímo v appce nebo bádá nástrojem
-  Rodokmen, do stejného rodokmenu převod nepatří. Řekni mu to a nabídni spojení podkladů tady, do nového rodokmenu.
+  Rodokmen, do stejného rodokmenu převod (`rodokmen.json`) nepatří. Řekni mu to a nabídni spojení podkladů tady,
+  do nového rodokmenu. Bádání na rodokmen z GEDCOM navázat jde: oddíl „Naváž na můj rodokmen ve FamilySaga“.
 - Nepoužívej dlouhé pomlčky, jen spojovník „-“.

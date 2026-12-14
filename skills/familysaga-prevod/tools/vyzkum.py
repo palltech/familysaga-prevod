@@ -24,7 +24,7 @@ for _s in (sys.stdout, sys.stderr):
         _s.reconfigure(encoding="utf-8", errors="replace")
 
 SOUBORY = ["osoby.py", "zaznamy.json", "prepisy.json", "svazky.json", "dokumenty.json",
-           "mista.json", "zvyrazneni.json", "web.json", "zajimavosti.md"]
+           "mista.json", "zvyrazneni.json", "web.json", "zajimavosti.md", "appka.json"]
 
 
 def git(projekt, *args, binarne=False):
@@ -82,13 +82,17 @@ def osoby(stav):
     """Osoby jako slovník id -> data (přímí předci i boční příbuzní)."""
     vysledek = {}
     for n, o in (stav["P"] or {}).items():
-        pohlavi = o.get("sex") if n == 1 else ("M" if n % 2 == 0 else "F")
-        # id="app-..." = osoba přidaná v appce, kterou výzkum převzal (tools/zmeny_z_appky.py): id se drží.
+        # Pohlaví plyne z čísla (sudé = muž); sex="..." u osoby 1 a tam, kde to appka má jinak (i prázdné = neznámé).
+        pohlavi = o["sex"] if "sex" in o else (None if n == 1 else ("M" if n % 2 == 0 else "F"))
+        # id = stálé id osoby v appce: "app-..." u osoby přidané v appce (tools/zmeny_z_appky.py), "g-..." a jiná
+        # u rodu převzatého z appky (navaz.py). Bez id je to "k<číslo>".
         vysledek[o.get("id") or f"k{n}"] = dict(kekule=n, jmeno=o.get("n", "?"), roky=o.get("y", ""), stav=o.get("st", "unk"),
                                  pohlavi=pohlavi or "", fakta=list(o.get("f", [])), poznamka=o.get("note", ""),
-                                 zapisy=list(o.get("r", [])), sourozenci=list(o.get("sib", [])))
+                                 zapisy=list(o.get("r", [])), sourozenci=list(o.get("sib", [])),
+                                 **{k: list(o[k]) for k in ("dok", "poradi") if k in o})
     for o in stav["SIDE"] or []:
-        jmeno, roky, doplnek = rozdel_jmeno(o.get("n", "?"))
+        # Osoba převzatá z appky (má y nebo f zvlášť) nese jméno přesně, i s „(?)“ u nejistého čtení: nedělí se.
+        jmeno, roky, doplnek = (o.get("n", "?").strip(), None, None) if "y" in o or "f" in o else rozdel_jmeno(o.get("n", "?"))
         k = o.get("k")
         oid = o.get("id") or f"s{k}-{slug(jmeno)}"
         while oid in vysledek:
@@ -98,8 +102,25 @@ def osoby(stav):
         fakta = list(o["f"]) if "f" in o else ([doplnek] if doplnek else [])
         vysledek[oid] = dict(vztah=k, jmeno=jmeno, roky=roky or "", stav=o.get("st", ""), pohlavi=o.get("sex", ""),
                              fakta=fakta, poznamka=o.get("t", ""),
-                             zapisy=list(o.get("r", [])))
+                             zapisy=list(o.get("r", [])),
+                             **{k: list(o[v]) for k, v in (("sourozenci", "sib"), ("dok", "dok"), ("poradi", "poradi")) if v in o})
     return vysledek
+
+
+def odkazy(o, doklady_predka):
+    """Zápisy a doklady osoby v pořadí pro appku: r, doklady podle čísla předka (dokumenty.json -> osoby) a doklady
+    jmenované u osoby (dok). poradi (u osoby převzaté z appky) drží pořadí, jaké má appka; co v něm není, jde na konec."""
+    vsechny = list(dict.fromkeys(o["zapisy"] + doklady_predka.get(o.get("kekule"), []) + o.get("dok", [])))
+    poradi = {r: i for i, r in enumerate(o.get("poradi", []))}
+    return sorted(vsechny, key=lambda r: poradi.get(r, len(poradi)))
+
+
+def zaklad_z_appky(appka):
+    """Rod převzatý z appky (navaz.py, data/appka.json -> navazano): co appka měla ve chvíli převzetí. Novinka je
+    až to, co se od té doby ve výzkumu změnilo, a aktualizace z appky zůstanou."""
+    n = (appka or {}).get("navazano") or {}
+    return (dict(n.get("pridano") or {}), dict(n.get("zmeneno") or {}), dict(n.get("otisky") or {}),
+            list(n.get("aktualizace") or []))
 
 
 def zapisy(stav):
@@ -168,7 +189,10 @@ def historie(projekt):
     log = git(projekt, "log", "--reverse", "--format=%H%x09%cI%x09%s", "--", "data/")
     if not log:
         return bez_historie(projekt)
-    pridano, zmeneno, otisky, aktualizace = {}, {}, {}, []
+    posledni = soubor_v_commitu(projekt, log.splitlines()[-1].split("\t", 1)[0], "appka.json")
+    rozdel = lambda d: {tuple(k.split(":", 1)): v for k, v in d.items()}
+    pridano, zmeneno, otisky, aktualizace = zaklad_z_appky(json.loads(posledni) if posledni else None)
+    pridano, zmeneno, otisky = rozdel(pridano), rozdel(zmeneno), rozdel(otisky)
     posledni_stav = None
     for radek in log.splitlines():
         commit, datum, zprava = radek.split("\t", 2)
@@ -197,8 +221,9 @@ def historie(projekt):
     return posledni_stav, pridano, zmeneno, aktualizace
 
 
-def bez_historie(projekt):
-    """Složka bez gitu (nebo bez commitů): stav z disku jako jedna aktualizace s dnešním datem."""
+def bez_historie(projekt, zapsat=True):
+    """Složka bez gitu (nebo bez commitů): stav z disku jako jedna aktualizace s dnešním datem.
+    zapsat=False jen spočítá, paměť vedle výzkumu nezmění (kontrola v navaz.py)."""
     if not os.path.exists(os.path.join(projekt, "data", "osoby.py")):
         sys.exit(f"Ve složce {projekt} není výzkum z nástroje Rodokmen (chybí data/osoby.py).")
     import datetime
@@ -207,7 +232,7 @@ def bez_historie(projekt):
     aid = "d" + dnes.strftime("%y%m%d%H%M")
     # Co už bylo nahráno minule, si pamatuje soubor vedle výzkumu: jinak by se každý den všechno tvářilo jako nové.
     soubor = os.path.join(projekt, ".familysaga-vyzkum.json")
-    pamet = {"otisky": {}, "pridano": {}, "zmeneno": {}, "aktualizace": []}
+    pamet = dict(zip(("pridano", "zmeneno", "otisky", "aktualizace"), zaklad_z_appky(stav.get("appka"))))
     if os.path.exists(soubor):
         try:
             pamet.update(json.load(open(soubor, encoding="utf-8")))
@@ -227,8 +252,9 @@ def bez_historie(projekt):
     if zmena:
         pamet["aktualizace"].append(dict(id=aid, datum=dnes.isoformat(), commit=None,
                                          popis="Nahrání výzkumu" if len(pamet["aktualizace"]) == 0 else "Doplnění výzkumu"))
-        with open(soubor, "w", encoding="utf-8") as f:
-            json.dump(pamet, f, ensure_ascii=False, indent=1)
+        if zapsat:
+            with open(soubor, "w", encoding="utf-8") as f:
+                json.dump(pamet, f, ensure_ascii=False, indent=1)
     rozdel = lambda d: {tuple(k.split(":", 1)): v for k, v in d.items()}
     return stav, rozdel(pamet["pridano"]), rozdel(pamet["zmeneno"]), pamet["aktualizace"]
 
@@ -275,7 +301,7 @@ def zapis_xml(rod_id, stav, pridano, zmeneno, aktualizace, cil, projekt):
         for s in o.get("sourozenci") or []:
             el(e, "sourozenec", s)
         el(e, "poznamka", o["poznamka"] or None)
-        for r in o["zapisy"] + doklady_osoby.get(o.get("kekule"), []):
+        for r in odkazy(o, doklady_osoby):
             el(e, "zapis", ref=r)
 
     obrazky = set()
@@ -284,14 +310,22 @@ def zapis_xml(rod_id, stav, pridano, zmeneno, aktualizace, cil, projekt):
         el(e_svazky, "svazek", id=sid, archiv=s.get("archiv"), nazev=s.get("svazek"), popis=s.get("popis"), url=s.get("url"))
 
     e_zapisy = el(koren, "zapisy")
+    def obrazek_zapisu(klic, z):
+        # Výřez je vyrezy/<klíč>.jpg; soubor = jiné jméno (obrázek převzatý z appky).
+        jmeno = z.get("soubor") or f"{klic}.jpg"
+        if not os.path.exists(os.path.join(projekt, "vyrezy", jmeno)):
+            return None
+        obrazky.add(jmeno)
+        return jmeno
+
     for klic, z in zapisy(stav).items():
-        obrazek = f"{klic}.jpg" if os.path.exists(os.path.join(projekt, "vyrezy", f"{klic}.jpg")) else None
-        if obrazek:
-            obrazky.add(obrazek)
+        obrazek = obrazek_zapisu(klic, z)
         e = el(e_zapisy, "zapis", klic=klic, druh=z.get("druh", "J"), datum=z.get("datum"), svazek=z.get("svazek"),
                snimek=z.get("snimek"), odkaz=z.get("odkaz"), obrazek=obrazek,
                pridano=pridano.get(("z", klic)), zmeneno=zmeneno.get(("z", klic)))
         el(e, "nazev", z.get("nazev") or klic)
+        if z.get("popis"):  # podtitul zápisu převzatého z appky
+            el(e, "popis", z["popis"])
         el(e, "shrnuti", z.get("shrnuti") or None)
         el(e, "original", z["original"] or None)
         el(e, "preklad", z["preklad"] or None)
@@ -301,9 +335,20 @@ def zapis_xml(rod_id, stav, pridano, zmeneno, aktualizace, cil, projekt):
 
     # Rodinné doklady jsou zápisy druhu D: stejná karta, přepis i zvýraznění novinek jako u matrik.
     for did, d in dokumenty(stav).items():
-        obrazek = f"{did}.jpg" if os.path.exists(os.path.join(projekt, "vyrezy", f"{did}.jpg")) else None
-        if obrazek:
-            obrazky.add(obrazek)
+        obrazek = obrazek_zapisu(did, d)
+        if "nazev" in d:
+            # Doklad převzatý z appky (navaz.py) nese údaje zvlášť, ať jdou zpět přesně: název, podtitul, shrnutí,
+            # datum, odkaz; přepis a překlad jsou v prepisy.json jako u zápisů.
+            e = el(e_zapisy, "zapis", klic=did, druh="D", datum=d.get("datum"), svazek=d.get("svazek"),
+                   snimek=d.get("snimek"), odkaz=d.get("odkaz"), obrazek=obrazek,
+                   pridano=pridano.get(("d", did)), zmeneno=zmeneno.get(("d", did)))
+            el(e, "nazev", d["nazev"] or did)
+            if d.get("podtitul"):
+                el(e, "popis", d["podtitul"])
+            el(e, "shrnuti", d.get("shrnuti") or None)
+            el(e, "original", d["original"] or None)
+            el(e, "preklad", d["preklad"] or None)
+            continue
         nazev, zbytek = nazev_dokladu(d.get("popis", "") or did)
         e = el(e_zapisy, "zapis", klic=did, druh="D", obrazek=obrazek,
                pridano=pridano.get(("d", did)), zmeneno=zmeneno.get(("d", did)))

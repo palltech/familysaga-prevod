@@ -313,6 +313,9 @@ nepřepíše: appka ohlásí střet a rozhodne správce v záložce Změny. Vysv
 - Nespojuj dva lidi stejného jména bez důkazu. Zeptej se.
 - Neoznačuj rodinné údaje jako doložené matrikou.
 - Nenahrávej bez výslovného souhlasu a nikdy do jiného rodokmenu, než uživatel řekl.
+- Pomocné soubory (kontrolní součty, výpisy, zálohy, zkušební skripty) si nech uvnitř složky, kterou uživatel
+  pro výzkum nebo převod určil, nejlíp v její podsložce `pracovni/`. O složku výš ani jinam do jeho počítače
+  nic neodkládej a po sobě ukliď, co už není potřeba.
 - Jeden rodokmen plní jeden zdroj. Když uživatel už nahrál soubor GEDCOM přímo v appce nebo bádá nástrojem
   Rodokmen, do stejného rodokmenu převod (`rodokmen.json`) nepatří. Řekni mu to a nabídni spojení podkladů tady,
   do nového rodokmenu. Bádání na rodokmen z GEDCOM navázat jde: oddíl „Naváž na můj rodokmen ve FamilySaga“.

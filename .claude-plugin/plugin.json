@@ -1,0 +1,7 @@
+{
+  "name": "familysaga-prevod",
+  "description": "Převede rodokmen z tabulek, dokumentů, poznámek a fotek do rodinného archivu FamilySaga a pomůže ho doplnit.",
+  "version": "0.1.0",
+  "author": { "name": "FamilySaga" },
+  "homepage": "https://familysaga.eu/mam-rodokmen"
+}

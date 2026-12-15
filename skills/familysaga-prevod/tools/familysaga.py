@@ -6,6 +6,7 @@ AI plní jen rodokmen.json (osoby a kdo je čí otec a matka). Tenhle program:
   kontrola  zkontroluje rodokmen.json, vypíše souhrn a příležitosti, co by šlo doplnit
   balik     sestaví balík pro FamilySaga (rodokmen.xml, nahrani.json, obrazky/) a ZIP
   nahraj    sestaví balík a pošle ho do appky (bez --ano jen ukáže, co by poslal)
+  stav      jestli appka má poslední podobu rodokmen.json (nic neposílá; kód 0 = má, 1 = nemá)
   chybi     zeptá se appky, co rodokmenu chybí: obce bez erbu, povolání bez ikony, erby čekající na schválení
   erb       přidá erb k obci, ke které ho appka nemá (komunitní erby; bez --ano jen ukáže, co by poslal)
 
@@ -675,6 +676,8 @@ def main():
     a = s.add_parser("popis", help="stáhne z appky popis pro AI")
     a.add_argument("--url")
     a.add_argument("--kam", default="appka.md")
+    a = s.add_parser("stav", help="má appka poslední podobu rodokmen.json?")
+    a.add_argument("soubor", nargs="?", default="rodokmen.json")
     for jmeno in ("kontrola", "balik", "nahraj"):
         a = s.add_parser(jmeno)
         a.add_argument("soubor", nargs="?", default="rodokmen.json")
@@ -708,6 +711,17 @@ def main():
             return 0
         if arg.prikaz in ("chybi", "erb"):
             return chybi_a_erb(arg)
+        if arg.prikaz == "stav":
+            # Co appka naposledy přijala, si pamatuje složka (.familysaga-odeslano.json, zapisuje nahraj).
+            data = nacti(arg.soubor)
+            soubor = os.path.join(os.path.dirname(os.path.abspath(arg.soubor)), ".familysaga-odeslano.json")
+            odeslano = nacti(soubor) if os.path.isfile(soubor) else None
+            if odeslano and odeslano.get("otisk") == otisk(data):
+                print(f"APPKA JE AKTUÁLNÍ: má poslední podobu {arg.soubor} (nahráno {odeslano.get('cas', '')[:10]}).")
+                return 0
+            kdy = f" od posledního nahrání ({odeslano.get('cas', '')[:10]})" if odeslano else ", zatím se nenahrával"
+            print(f"APPKA JE POZADU: {arg.soubor} se změnil{kdy}. Nabídni uživateli nahrání (nahraj, po souhlasu --ano).")
+            return 1
         data, slozka, strom = priprav(arg.soubor)
         print(souhrn(data, strom))
         if arg.prikaz == "kontrola":
@@ -733,7 +747,11 @@ def main():
         if not arg.ano:
             print(f"Zatím jsem nic neposlal. Cíl: {url}/rod/{rod}. Až to uživatel potvrdí, spusť znovu s --ano.")
             return 0
-        return 0 if posli(balik, rod, url, klic) else 1
+        if not posli(balik, rod, url, klic):
+            return 1
+        with open(os.path.join(slozka, ".familysaga-odeslano.json"), "w", encoding="utf-8") as f:
+            json.dump({"rod": rod, "otisk": otisk(data), "cas": datetime.now(timezone.utc).isoformat()}, f, ensure_ascii=False)
+        return 0
     except Chyba as ex:
         print(f"CHYBA: {ex}")
         return 1

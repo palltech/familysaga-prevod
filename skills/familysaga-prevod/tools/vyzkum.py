@@ -4,6 +4,10 @@
 Použití (ze složky výzkumu):
     python -I -X utf8 <skill>/tools/vyzkum.py . --rod novakovi          ukáže, co by nahrál
     python -I -X utf8 <skill>/tools/vyzkum.py . --rod novakovi --ano    opravdu nahraje (po souhlasu uživatele)
+    python -I -X utf8 <skill>/tools/vyzkum.py . --rod novakovi --stav   má appka poslední uložený stav výzkumu?
+    python -I -X utf8 <skill>/tools/vyzkum.py . --rod novakovi --ano --jen-kdyz-chybi
+        nahraje, jen když appka poslední stav nemá; když se to nedá zjistit, skončí kódem 2 s upozorněním
+        (pro toho, kdo nahrávání trvale odsouhlasil, třeba háček po commitu)
 
 --rod je označení rodokmenu z adresy appky (familysaga.eu/rod/<označení>). Adresa appky a přístupový klíč:
 proměnné FAMILYSAGA_URL a FAMILYSAGA_KLIC, jinak soubor ~/.familysaga.json (vytvoří ho appka v Nastavení
@@ -468,17 +472,69 @@ def nahraj(slozka, rod_id, url, klic, popis, zdroj):
     return ok
 
 
+def stav_v_appce(projekt, url, klic, rod_id):
+    """Má appka poslední stav výzkumu? Vrací (True/False/None, popis); None = nejde zjistit.
+    Zdroj každého nahrání nese „stav <commit>“ (commit výzkumu, ze kterého se nahrávalo). Když se od něj
+    nezměnil žádný nahrávaný soubor (data/<SOUBORY>, vyrezy/), appka je aktuální."""
+    if not klic:
+        return None, "chybí klíč (Nastavení rodokmenu, Nahrávání z výzkumu)"
+    pozadavek = urllib.request.Request(f"{url}/api/rody/{rod_id}/davky", headers={"Authorization": f"Bearer {klic}"})
+    try:
+        with urllib.request.urlopen(pozadavek, timeout=30) as odpoved:
+            davky = json.loads(odpoved.read().decode("utf-8"))
+    except urllib.error.HTTPError as ex:
+        return None, f"appka odpověděla {ex.code}: {ex.read().decode('utf-8', errors='replace')[:200]}"
+    except (urllib.error.URLError, OSError) as ex:
+        return None, f"appka na {url} neodpovídá ({getattr(ex, 'reason', ex)})"
+    head = (git(projekt, "rev-parse", "HEAD") or "").strip()
+    if not head:
+        return None, "složka výzkumu nemá uložené změny (git)"
+    for d in sorted(davky, key=lambda d: d.get("cas") or "", reverse=True):
+        m = re.search(r"stav ([0-9a-f]{40})", d.get("zdroj") or "")
+        if not m or git(projekt, "cat-file", "-e", m.group(1) + "^{commit}") is None:
+            continue
+        rozdil = git(projekt, "diff", "--name-only", m.group(1), head, "--", *[f"data/{s}" for s in SOUBORY], "vyrezy/")
+        if rozdil is None:
+            continue
+        if not rozdil.split():
+            return True, "appka má všechno, co je ve výzkumu uložené"
+        datum = (git(projekt, "log", "-1", "--format=%cI", m.group(1)) or "").strip()[:10]
+        return False, f"od posledního nahrání ({datum}) přibyly ve výzkumu změny, které appka ještě nemá"
+    return False, "z tohoto výzkumu appka zatím nemá žádné nahrání"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("projekt", nargs="?", default=".", help="složka výzkumu (obsahuje data/osoby.py)")
     ap.add_argument("--rod", required=True, help="označení rodokmenu z adresy appky (familysaga.eu/rod/<označení>)")
     ap.add_argument("--ano", action="store_true", help="opravdu nahrát (uživatel to potvrdil)")
+    ap.add_argument("--stav", action="store_true",
+                    help="jen zjistit, jestli appka má poslední uložený stav výzkumu (nic neposílá); kód 0 = má, 1 = nemá, 2 = nejde zjistit")
+    ap.add_argument("--jen-kdyz-chybi", action="store_true",
+                    help="s --ano: nahrát, jen když appka nemá poslední uložený stav výzkumu")
     ap.add_argument("--url", help="adresa appky (jinak FAMILYSAGA_URL, ~/.familysaga.json, https://familysaga.eu)")
     a = ap.parse_args()
+    if a.jen_kdyz_chybi and not a.ano:
+        ap.error("--jen-kdyz-chybi patří k --ano (bez --ano se nic neposílá)")
 
     projekt = os.path.abspath(a.projekt)
     rod_id = slug(a.rod)
     url, klic = nastaveni_nahravani(a.url, None)
+    if a.stav:
+        ma, popis = stav_v_appce(projekt, url, klic, rod_id)
+        print(("APPKA JE AKTUÁLNÍ: " if ma else "APPKA JE POZADU: " if ma is False else "NEJDE ZJISTIT: ") + popis + ".")
+        if ma is False:
+            print("Nabídni uživateli nahrání (vyzkum.py bez --stav ukáže co, s --ano po souhlasu nahraje).")
+        sys.exit(0 if ma else 1 if ma is False else 2)
+    if a.jen_kdyz_chybi:
+        ma, popis = stav_v_appce(projekt, url, klic, rod_id)
+        if ma is None:
+            print(f"POZOR: appka nejspíš NEMÁ poslední data výzkumu, {popis}. Až půjde, pusť tenhle příkaz znovu.")
+            sys.exit(2)
+        if ma:
+            print(f"Appka je aktuální: {popis}.")
+            return
+        print(f"Appka je pozadu: {popis}. Nahrávám.")
     docasna = tempfile.mkdtemp(prefix="familysaga-")
     cil = os.path.join(docasna, rod_id)
     try:
@@ -512,6 +568,9 @@ def main():
                      " souboru .familysaga.json: uložte ho do své domovské složky.")
         popis = posledni["popis"] if posledni else None
         zdroj = f"vyzkum.py, výzkum {posledni['id']}" if posledni else "vyzkum.py"
+        # Commit výzkumu, ze kterého se nahrává: podle něj --stav pozná, že appka je aktuální.
+        if head := (git(projekt, "rev-parse", "HEAD") or "").strip():
+            zdroj += f", stav {head}"
         if not nahraj(cil, rod_id, url, klic, popis, zdroj):
             sys.exit(1)
     finally:

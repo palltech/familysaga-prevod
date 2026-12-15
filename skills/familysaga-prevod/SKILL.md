@@ -104,7 +104,13 @@ python -I -X utf8 <složka skillu>/tools/vyzkum.py . --rod <označení rodokmenu
    a pošli uživatele se podívat.
 
 Výzkum sám neměň a nedoplňuj: na další pátrání a opravy je nástroj Rodokmen. Po každém dalším pátrání stačí
-příkaz pustit znovu, appka pozná, co je nové. Nabídku vylepšení z Kroku 5 tady nedělej (plní ji bádání), smíš
+příkaz pustit znovu, appka pozná, co je nové.
+
+**Appka nesmí potichu zůstat pozadu.** Na začátku každého sezení ve složce výzkumu, který už se do appky
+nahrával, a vždy na konci pátrání pusť `vyzkum.py . --rod <označení> --stav`. Nic neposílá, jen zjistí, jestli
+appka má poslední uložený stav výzkumu. Když hlásí, že je appka pozadu, řekni to uživateli hned a jasně
+(„V appce zatím nejsou novinky z bádání od <data>, rodina je nevidí. Mám je nahrát?“) a po souhlasu nahraj.
+Když to nejde zjistit (appka neodpovídá, chybí klíč), řekni to taky, nemlč. Nabídku vylepšení z Kroku 5 tady nedělej (plní ji bádání), smíš
 ale říct, co appka hlásí, že chybí (`familysaga.py chybi` potřebuje `rodokmen.json`, tady ho nepouštěj).
 
 Zbytek tohoto návodu je pro všechny ostatní podklady.
@@ -306,6 +312,10 @@ Uživatel se vrací s novými podklady nebo opravami:
 2. Otevři stávající `rodokmen.json` a **doplňuj ho**. Nezakládej nový a neměň id. Soubor `.familysaga-stav.json`
    vedle něj nemaž, vede se v něm, co je nové.
 3. Kontrola, souhlas, nahrání.
+
+Na začátku každého takového sezení a po každé úpravě `rodokmen.json` pusť `familysaga.py stav rodokmen.json`.
+Když hlásí, že appka je pozadu (úpravy se ještě nenahrály), řekni to uživateli dřív, než začnete s něčím
+novým, a nabídni nahrání. Rodina jinak v appce vidí starý stav a nikdo si toho nevšimne.
 
 Nahrává se vždy celý stav. Appka sama pozná, co se změnilo. Co mezitím opravila rodina přímo v appce, se
 nepřepíše: appka ohlásí střet a rozhodne správce v záložce Změny. Vysvětli mu to, kdyby k němu došlo.

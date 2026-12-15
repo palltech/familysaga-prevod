@@ -267,6 +267,15 @@ a co s nimi jde udělat. Nejsou to chyby. Jsou to dobré nápady, které by uži
   i s přepisem.“
 - **Příběhy.** „Vyprávělo se u vás o někom něco? Sepíšu to jako krátký příběh k jeho kartě.“ Piš jen to,
   co uživatel řekl, a do podkladů uveď, od koho to je.
+- **Domy předků.** Když podklady uvádějí číslo popisné („Humpolec čp. 310“), nabídni dohledání domu: „Oktavián
+  bydlel v Humpolci v čp. 310. Mám zjistit, kde ten dům stojí dnes, a přidat odkaz na mapu?“ Dnešní dům podle
+  obce a čp. najde oficiální registr adres (RÚIAN, katastrální úřad): u vesnic s více místními částmi se zeptej,
+  která část to je. Pozor, číslo se mohlo od 19. století změnit (přečíslování, zbořené domy). Proto piš
+  „dnešní dům s číslem 310“ a zdroj, ne „rodný dům“. Jistotu dá stará mapa: indikační skica stabilního katastru
+  (kolem 1840) má u domů červeně číslo popisné, je v archivu katastrálního úřadu (ags.cuzk.gov.cz/archiv).
+  Když se tam čísla shodují s dnešními, napiš „na tomto místě stál dům čp. 310 (ověřeno na mapě z let 1824-1843)“.
+  Výsledek dej do poznámky osoby s odkazem na mapy.cz a na starou mapu. Na černá čísla starých map nehleď,
+  to jsou parcely.
 - **Sourozenci předků, přesná data** (z celého data narození a úmrtí appka spočítá dožitý věk).
 - **Věci, které se nastavují v appce:** znak rodu, vzhled, pozvání rodiny a jejich role. Řekni, kde to najde.
 - **Rodina může pomoct:** pozvaní příbuzní u osob navrhují opravy a doplnění, správce je schvaluje.

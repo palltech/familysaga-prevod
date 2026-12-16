@@ -176,6 +176,7 @@ dělá pomocný program.
   ],
   "rody": [{"predek": "frantisek-novak-1890", "nazev": "Novákové", "popis": "Kováři z Lipnice."}],
   "mista": [{"nazev": "Lipnice", "lat": 49.6131, "lon": 15.4114}],
+  "stavby": [{"nazev": "Dům čp. 14 v Lipnici", "druh": "dum", "lat": 49.61312, "lon": 15.41201, "re": "Lipnic\\w* čp\\. 14\\b", "popis": "Číslo domu se od roku 1890 nezměnilo."}],
   "doklady": [{
     "klic": "krestni_list_frantisek_novak_1890",
     "nazev": "Křestní list Františka Nováka",
@@ -195,6 +196,9 @@ Pravidla:
 - **`id` osoby je navždy.** Přiděl ho jednou (jméno, příjmení a rok bez diakritiky) a už ho neměň, ani když
   se opraví jméno nebo rok. Podle něj appka pozná stejného člověka při dalším nahrání. Než přidáš osobu,
   podívej se, jestli už v souboru není.
+- **`stavby`** jsou dohledané domy a kostely, u kterých víš přesné místo. Appka u osoby ukáže tlačítko na mapu,
+  když `re` (bez něj název) najde v jejích faktech. `druh`: `dum`, `kostel` nebo `jine`. Polohu neodhaduj: čísla
+  domů se často měnila, zapiš stavbu, jen když je ověřené, že dnešní dům je ten z dokladu, a do `popis` napiš podle čeho.
 - **`otec` a `matka`** jsou id jiných osob. Z nich program sám spočítá místa ve stromu.
 - **Boční příbuzní:** sourozenec předka stačí zapsat se stejným otcem a matkou. Jiný příbuzný (další manžel,
   strýc) dostane `"patri_k": "<id předka>"` a poznámku začínající vztahem („Druhá manželka předka ...“).
@@ -309,6 +313,10 @@ postupně dokreslujeme. Uživatel nic dělat nemusí. Řekni to jednou větou, n
 „Pro povolání mlynářský stárek appka zatím nemá ikonu, nahlásila to a časem přibude.“
 Zkontroluj ale, jestli povolání nejde zapsat obvyklejším slovem, které ikonu má (seznam je v `appka.md`).
 Přejmenovat smíš jen tehdy, když to znamená totéž, a původní slovo nech v poznámce.
+
+**Kresby k příběhům děláme také my.** Když appka vypíše kresby, které by se hodily (příběh bez kresby na míru, nebo
+téma, jehož kresba se u osob opakuje), appka to už nahlásila. Řekni to jednou větou, nadpisy příběhů kvůli
+kresbě neměň.
 
 Stejně se chovej ke všemu podobnému, co appka v budoucnu vypíše: co doplňuje komunita, nabídni uživateli
 doplnit; co děláme my, jen oznam.

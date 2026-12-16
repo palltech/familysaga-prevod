@@ -28,7 +28,7 @@ for _s in (sys.stdout, sys.stderr):
         _s.reconfigure(encoding="utf-8", errors="replace")
 
 SOUBORY = ["osoby.py", "zaznamy.json", "prepisy.json", "svazky.json", "dokumenty.json",
-           "mista.json", "zvyrazneni.json", "web.json", "zajimavosti.md", "appka.json"]
+           "mista.json", "stavby.json", "zvyrazneni.json", "web.json", "zajimavosti.md", "appka.json"]
 
 
 def git(projekt, *args, binarne=False):
@@ -373,6 +373,12 @@ def zapis_xml(rod_id, stav, pridano, zmeneno, aktualizace, cil, projekt):
     for nazev, m in sorted((stav["mista"] or {}).items()):
         if "lat" in m and "lon" in m:
             el(e_mista, "misto", nazev=nazev, lat=m["lat"], lon=m["lon"], re=m.get("re"))
+    # Dohledané domy a kostely (data/stavby.json): na kartě osoby tlačítko na mapu. Bez lat/lon = schovaná poloha.
+    if stav["stavby"]:
+        e_stavby = el(koren, "stavby")
+        for nazev, s in stav["stavby"].items():
+            el(e_stavby, "stavba", s.get("popis"), nazev=nazev, druh=s.get("druh") or "jine",
+               lat=s.get("lat"), lon=s.get("lon"), re=s.get("re"))
 
     ET.indent(koren, space="  ")
     os.makedirs(cil, exist_ok=True)
@@ -463,6 +469,14 @@ def nahraj(slozka, rod_id, url, klic, popis, zdroj):
                 print(f"      {s['cil']} {s['klic']}, {s['pole']}: v appce {s['appka']}, ve výzkumu {s['zdroj']}")
             if len(strety) > 20:
                 print(f"      ... a dalších {len(strety) - 20}")
+        chybi = vysledek.get("chybi") or {}
+        varianty, pribehy = chybi.get("maloVariantKreseb") or [], chybi.get("pribehyBezKresby") or []
+        if varianty:
+            print("    KRESBY, hodily by se další varianty: "
+                  + ", ".join(f"{v['tema']} +{v['hodilyBySe']} (opakuje se u {v['osob']} osob)" for v in varianty))
+        if pribehy:
+            print(f"    KRESBY, příběhy bez kresby na míru ({len(pribehy)}): "
+                  + ", ".join(f"„{p['nazev']}“" for p in pribehy[:15]) + (" a další" if len(pribehy) > 15 else ""))
     else:
         print(f"  Appka balík ODMÍTLA ({adresa}):")
         for c in vysledek.get("chyby", []):

@@ -210,6 +210,35 @@ def rozbor(data, slozka):
         else:
             mista[n] = (lat, lon)
 
+    # Stavby: dohledané domy a kostely s tlačítkem na mapu u osoby.
+    stavby = []
+    for s in data.get("stavby") or []:
+        n = str(s.get("nazev") or "").strip()
+        druh = s.get("druh") or "jine"
+        if not n:
+            chyby.append("stavba bez názvu.")
+            continue
+        if n in {x["nazev"] for x in stavby}:
+            chyby.append(f"stavba „{n}“ je dvakrát.")
+            continue
+        if druh not in ("dum", "kostel", "jine"):
+            chyby.append(f"stavba „{n}“: druh má být dum, kostel nebo jine.")
+        try:
+            lat, lon = float(s.get("lat")), float(s.get("lon"))
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError
+        except (TypeError, ValueError):
+            chyby.append(f"stavba „{n}“: neplatné souřadnice (lat, lon v desetinných stupních).")
+            continue
+        try:
+            vzor = re.compile(s.get("re") or re.escape(n), re.I)
+        except re.error:
+            chyby.append(f"stavba „{n}“: neplatný regulární výraz v poli re.")
+            continue
+        if not any(vzor.search(str(f)) for o in podle.values() for f in seznam(o.get("fakta"))):
+            upo.append(f"stavba „{n}“ se nepozná v údajích žádné osoby, takže ji appka nikde neukáže (uprav pole re).")
+        stavby.append({"nazev": n, "druh": druh, "lat": lat, "lon": lon, "re": s.get("re"), "popis": s.get("popis")})
+
     # Rody (linie): předek s číslem 8-15.
     rody = []
     for r in data.get("rody") or []:
@@ -226,7 +255,7 @@ def rozbor(data, slozka):
                        " Zeptej se, jestli žije. Když ne, dej jí roky „† ?“ nebo známé roky.")
 
     strom = {"podle": podle, "kekule": kekule, "vztah": vztah, "doklady": doklady, "obrazky": obrazky,
-             "mista": mista, "rody": sorted(rody)}
+             "mista": mista, "stavby": stavby, "rody": sorted(rody)}
     return chyby, upo, strom
 
 
@@ -517,6 +546,10 @@ def sestav(data, strom, slozka, popis):
     mista = el(koren, "mista")
     for n, (lat, lon) in sorted(strom["mista"].items()):
         el(mista, "misto", nazev=n, lat=f"{lat:.5f}", lon=f"{lon:.5f}")
+    if strom["stavby"]:
+        stavby = el(koren, "stavby")
+        for s in strom["stavby"]:
+            el(stavby, "stavba", s["popis"], nazev=s["nazev"], druh=s["druh"], lat=f"{s['lat']:.6f}", lon=f"{s['lon']:.6f}", re=s["re"])
     ET.indent(koren)
     ET.ElementTree(koren).write(os.path.join(cil, "rodokmen.xml"), encoding="utf-8", xml_declaration=True)
 
@@ -576,7 +609,7 @@ def posli(balik, rod, url, klic):
 
 
 def vypis_chybi(c):
-    """Co rodokmenu chybí podle appky. Erby doplní uživatel (komunita), ikony povolání dokreslujeme my."""
+    """Co rodokmenu chybí podle appky. Erby doplní uživatel (komunita), ikony povolání a kresby dokreslujeme my."""
     obce, povolani, cekaji = c.get("obceBezErbu") or [], c.get("povolaniBezIkony") or [], c.get("erbyCekaji") or []
     if obce:
         print("\nOBCE BEZ ERBU (appka k nim erb nemá; uživatel ho může přidat a pak poslouží všem rodokmenům, příkaz erb):")
@@ -590,6 +623,14 @@ def vypis_chybi(c):
         print("\nPOVOLÁNÍ BEZ IKONY (appka to už nahlásila provozovateli, ikony dokreslujeme; uživatel nic dělat nemusí):")
         for p in povolani:
             print(f"  {p['povolani']}: {p['osob']}x, např. {', '.join(p['priklady'])}")
+    pribehy, varianty = c.get("pribehyBezKresby") or [], c.get("maloVariantKreseb") or []
+    if pribehy or varianty:
+        print("\nKRESBY K PŘÍBĚHŮM, KTERÉ BY SE HODILY (appka to už nahlásila provozovateli; uživatel nic dělat nemusí):")
+        for p in pribehy:
+            print(f"  nová kresba: „{p['nazev']}“ (zatím " + (f"náhradní: {p['misto']}" if p.get("misto") else "bez obrázku") + ")")
+        for v in varianty:
+            print(f"  další varianta: {v['tema']}, appka má {v['mame']}, hodily by se ještě {v['hodilyBySe']} "
+                  f"(opakuje se u {v['osob']} osob, např. „{'“, „'.join(v['priklady'])}“)")
     if not (obce or cekaji or povolani):
         print("\nAppka má ke všem obcím erb a ke všem povoláním ikonu.")
 

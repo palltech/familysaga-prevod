@@ -88,6 +88,9 @@ def precti(koren):
                         for z in koren.findall("zajimavosti/zajimavost")]
     r["mista"] = [dict(nazev=m.get("nazev"), lat=float(m.get("lat")), lon=float(m.get("lon")), re=m.get("re"))
                   for m in koren.findall("mista/misto")]
+    r["stavby"] = [dict(nazev=s.get("nazev"), druh=s.get("druh"), lat=float(s.get("lat")) if s.get("lat") else None,
+                        lon=float(s.get("lon")) if s.get("lon") else None, re=s.get("re"), popis=(s.text or "").strip() or None)
+                   for s in koren.findall("stavby/stavba")]
     return r
 
 
@@ -219,6 +222,8 @@ def zaloz(rod, rod_id, url, zip_soubor, cil):
     uloz("svazky.json", {s["id"]: bez_prazdnych({"archiv": s["archiv"], "svazek": s["nazev"], "popis": s["popis"],
                                                  "url": s["url"]}) for s in rod["svazky"]})
     uloz("mista.json", {m["nazev"]: bez_prazdnych({"re": m["re"], "lat": m["lat"], "lon": m["lon"]}) for m in rod["mista"]})
+    if rod["stavby"]:
+        uloz("stavby.json", {s["nazev"]: bez_prazdnych({k: v for k, v in s.items() if k != "nazev"}) for s in rod["stavby"]})
     if not os.path.exists(os.path.join(data, "zvyrazneni.json")):
         uloz("zvyrazneni.json", {})
     uloz("zajimavosti.md", "".join(
@@ -293,7 +298,7 @@ def porovnej(puvodni, zpet):
         return {x[klic]: x for x in seznam}
 
     for nazev, klic, jmeno in (("osoby", "id", "osoba"), ("zapisy", "klic", "zápis"), ("svazky", "id", "svazek"),
-                               ("mista", "nazev", "místo")):
+                               ("mista", "nazev", "místo"), ("stavby", "nazev", "stavba")):
         a, b = podle(puvodni[nazev], klic), podle(zpet[nazev], klic)
         for k in a.keys() - b.keys():
             rozdily.append(f"{jmeno} {k}: ve složce výzkumu chybí")

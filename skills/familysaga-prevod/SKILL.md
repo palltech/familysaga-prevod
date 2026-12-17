@@ -170,7 +170,7 @@ dělá pomocný program.
       "stav": "fam",
       "fakta": ["* 12. 3. 1890 Lipnice čp. 14", "× 5. 2. 1919 Lipnice, Anna Dvořáková", "† 3. 11. 1962 Humpolec", "kovář v Lipnici"],
       "sourozenci": ["Josef Novák (1888-1915)"],
-      "poznamka": "Podle tety Marie padl bratr Josef v první světové válce.",
+      "poznamka": "Z křestního listu (opis 1938) a podle tabulky tety Marie.",
       "doklady": ["krestni_list_frantisek_novak_1890"]
     }
   ],
@@ -206,7 +206,9 @@ Pravidla:
 - **`stav`:** převedená data jsou `fam` (údaj od rodiny). `doc` jen když je v podkladech snímek nebo přepis
   matričního zápisu, `mh` když je údaj převzatý z cizího stromu. Nepovyšuj.
 - **Fakta, data, povolání, místa, doklady:** přesně podle `appka.md`.
-- **Odkud údaj je,** piš do poznámky: „Podle tabulky tety Marie.“ „Z křestního listu.“
+- **Odkud údaj je,** piš do poznámky: „Podle tabulky tety Marie.“ „Z křestního listu.“ U předka appka
+  poznámku rodině neukazuje, je jen pro dohledání. Co je zajímavé nebo neobvyklé (příběh, vyprávění, zvláštnost
+  v zápisu), patří do `zajimavosti`, jinak to rodina neuvidí.
 
 ## Krok 4: kontrola a první nahrání
 
@@ -278,7 +280,7 @@ a co s nimi jde udělat. Nejsou to chyby. Jsou to dobré nápady, které by uži
   „dnešní dům s číslem 310“ a zdroj, ne „rodný dům“. Jistotu dá stará mapa: indikační skica stabilního katastru
   (kolem 1840) má u domů červeně číslo popisné, je v archivu katastrálního úřadu (ags.cuzk.gov.cz/archiv).
   Když se tam čísla shodují s dnešními, napiš „na tomto místě stál dům čp. 310 (ověřeno na mapě z let 1824-1843)“.
-  Výsledek dej do poznámky osoby s odkazem na mapy.cz a na starou mapu. Na černá čísla starých map nehleď,
+  Výsledek zapiš do `stavby` (do `popis` podle čeho to víš) a do poznámky osoby odkaz na mapy.cz a na starou mapu. Na černá čísla starých map nehleď,
   to jsou parcely.
 - **Sourozenci předků, přesná data** (z celého data narození a úmrtí appka spočítá dožitý věk).
 - **Věci, které se nastavují v appce:** znak rodu, vzhled, pozvání rodiny a jejich role. Řekni, kde to najde.

@@ -172,9 +172,15 @@ def zajimavosti(text):
     text = re.sub(r"<!--.*?-->", "", text or "", flags=re.S)
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
 
+    def odstavec(o):
+        # Řádky odstavce se spojí do jednoho, jen odrážky („- “ nebo „* “) zůstanou na svém řádku:
+        # appka z nich udělá seznam.
+        radky = [r.strip() for r in o.splitlines() if r.strip()]
+        return "".join((("\n" if re.match(r"[-*] ", r) else " ") if i else "") + r
+                       for i, r in enumerate(radky))
+
     def odstavce(t):
-        return "\n\n".join(" ".join(r.strip() for r in o.splitlines() if r.strip())
-                           for o in re.split(r"\n\s*\n", t) if o.strip())
+        return "\n\n".join(odstavec(o) for o in re.split(r"\n\s*\n", t) if o.strip())
 
     vysledek = []
     for blok in re.split(r"^## ", text, flags=re.M)[1:]:

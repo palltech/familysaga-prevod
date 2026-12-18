@@ -476,6 +476,16 @@ def nahraj(slozka, rod_id, url, klic, popis, zdroj):
             if len(strety) > 20:
                 print(f"      ... a dalších {len(strety) - 20}")
         chybi = vysledek.get("chybi") or {}
+        # Erby obcí doplňuje komunita (uživatel): obec bez erbu se musí říct, jinak skončí tichem (docs/chybi-v-appce.md).
+        obce = chybi.get("obceBezErbu") or []
+        if obce:
+            print(f"    ERBY, k těmhle obcím appka nemá znak ({len(obce)}): "
+                  + ", ".join(o["obec"] + (" (návrh čeká na schválení)" if o.get("navrh") else "") for o in obce)
+                  + ". Úřední znak obce jde přidat: familysaga.py erb (osada bez vlastního znaku má znak obce, ke které patří).")
+        povolani = chybi.get("povolaniBezIkony") or []
+        if povolani:
+            print(f"    IKONY, povolání bez ikony ({len(povolani)}, nahlášeno autorům appky): "
+                  + ", ".join(f"{p['povolani']} ({p['osob']})" for p in povolani[:15]) + (" a další" if len(povolani) > 15 else ""))
         varianty, pribehy = chybi.get("maloVariantKreseb") or [], chybi.get("pribehyBezKresby") or []
         if varianty:
             print("    KRESBY, hodily by se další varianty: "
